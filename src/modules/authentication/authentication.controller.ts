@@ -16,6 +16,15 @@ router.post("/signup",
     )
 )
 
+router.post("/login", validation(validators.login),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction) => {
+            const data = await authService.login(req.validate.body);
+            return { data }
+        }
+    )
+)
+
 router.post("/forgot-password-request", validation(validators.forgotPasswordRequest),
     responseFormatter(
         async (req: Request, res: Response, next: NextFunction) => {

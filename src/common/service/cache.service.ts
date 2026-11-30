@@ -1,7 +1,7 @@
 import { createClient, RedisClientType, } from "redis";
 import { REDIS_URI } from "../../config";
 
-export class CacheServie {
+export class CacheService {
     private readonly client: RedisClientType
     constructor() {
         this.client = createClient({ url: REDIS_URI })
@@ -67,4 +67,4 @@ export class CacheServie {
     }
 }
 
-export const cacheService = new CacheServie()
+export const cacheService = new CacheService()

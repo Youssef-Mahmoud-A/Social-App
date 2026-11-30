@@ -14,7 +14,7 @@ export interface IUser {
     confirmEmail?: string;
     image?: string;
     coverImage?: string[];
-    changeCredentialsTime?: string;
+    changeCredentialsTime?: Date;
     createdAt: string;
     updateAt: string;
 }
