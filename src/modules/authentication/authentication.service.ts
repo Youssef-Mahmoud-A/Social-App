@@ -1,12 +1,12 @@
-import { ConfirmEmailDto, ResendConfirmEmailDto, ResetPasswordDto, SignupDto } from "./dto/authentication.dto";
+import { ConfirmEmailDto, LoginDto, ResendConfirmEmailDto, ResetPasswordDto, SignupDto } from "./dto/authentication.dto";
 import { ConflictException, NotFoundException, TooManyRequestsException } from "../../common/exception";
 import { UserRepository } from "../../common/repository";
-import { cacheService, CacheServie } from "../../common/service";
-import { encryption, hash } from "../../common/security";
+import { cacheService, CacheService } from "../../common/service";
+import { createLoginCredentials, encryption, hash } from "../../common/security";
 import { EmailSubjectEnum, ProviderEnum } from "../../common/enum";
 import { emailEvent, UserEmailKey, UserEmailTrialsKey } from "../../common/utils/email";
 import { createOtp } from "../../common/utils";
-import { HUser, UserModel } from "../../DB/Model";
+import { HUser } from "../../DB/Model";
 import { compare } from "bcrypt";
 import { IUser } from "../../common/interface";
 
@@ -14,7 +14,7 @@ import { IUser } from "../../common/interface";
 
 export class AuthenticationService {
     private userRepository: UserRepository
-    private cacheService: CacheServie
+    private cacheService: CacheService
     constructor() {
         this.cacheService = cacheService
         this.userRepository = new UserRepository()
@@ -72,6 +72,23 @@ export class AuthenticationService {
         return account;
     }
 
+    async login({ email, password }: LoginDto['body']) {
+
+        const account = await this.userRepository.findOne({
+            filter: { email, provider: ProviderEnum.SYSTEM, confirmEmail: { $exists: true } }
+        });
+
+        if (!account) {
+            throw new NotFoundException("Account doesn't exist! OR Email is not confirmed!")
+        };
+
+        const match = await compare(password, account.password)
+
+        if (!match) throw new NotFoundException("Password doesn't match!")
+
+        return await createLoginCredentials({ user: account })
+    }
+
     async confirmEmail({ otp, email }: ConfirmEmailDto): Promise<void> {
         const account = await this.userRepository.findOne({
             filter: { email, provider: ProviderEnum.SYSTEM, confirmEmail: { $exists: false } }
@@ -127,7 +144,7 @@ export class AuthenticationService {
     async resetPassword({ otp, email, password }: { otp: string, email: string, password: string }): Promise<void> {
         const account = await this.confirmForgotPassword({ otp, email })
         account.password = await hash(password);
-        account.changeCredentialsTime = new Date() as unknown as string;
+        account.changeCredentialsTime = new Date() as Date;
         await account.save();
 
         const result = await Promise.all([

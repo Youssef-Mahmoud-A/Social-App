@@ -3,7 +3,7 @@
 // export interface ISignupDto {
 
 import { z } from "zod";
-import { confirmEmail, confirmForgotPassword, forgotPasswordRequest, resendConfirmEmail, resetPassword, signup } from "../authentication.validation";
+import { confirmEmail, confirmForgotPassword, forgotPasswordRequest, login, resendConfirmEmail, resetPassword, signup } from "../authentication.validation";
 
 //     username: string;
 //     email: string;
@@ -15,6 +15,7 @@ import { confirmEmail, confirmForgotPassword, forgotPasswordRequest, resendConfi
 
 
 export type SignupDto = z.infer<ReturnType<typeof signup>>
+export type LoginDto = z.infer<ReturnType<typeof login>>
 export type ConfirmEmailDto = z.infer<ReturnType<typeof confirmEmail>>['body']
 export type ResendConfirmEmailDto = z.infer<ReturnType<typeof resendConfirmEmail>>['body']
 export type ResetPasswordDto = z.infer<ReturnType<typeof resetPassword>>['body']
