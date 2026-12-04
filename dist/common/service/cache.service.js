@@ -1,9 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.cacheService = exports.CacheServie = void 0;
+exports.cacheService = exports.CacheService = void 0;
 const redis_1 = require("redis");
 const config_1 = require("../../config");
-class CacheServie {
+class CacheService {
     client;
     constructor() {
         this.client = (0, redis_1.createClient)({ url: config_1.REDIS_URI });
@@ -16,6 +16,7 @@ class CacheServie {
         }
         catch (error) {
             console.log(`FAILED TO CONNECT REDIS!`);
+            console.log(error);
         }
     }
     async set({ key, value, ttl = undefined }) {
@@ -58,5 +59,5 @@ class CacheServie {
         return await this.client.incrBy(key, value);
     }
 }
-exports.CacheServie = CacheServie;
-exports.cacheService = new CacheServie();
+exports.CacheService = CacheService;
+exports.cacheService = new CacheService();

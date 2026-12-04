@@ -18,3 +18,4 @@ __exportStar(require("./error.interface"), exports);
 __exportStar(require("./response.interface"), exports);
 __exportStar(require("./user.interface"), exports);
 __exportStar(require("./paginate.interface"), exports);
+__exportStar(require("./token.interface"), exports);

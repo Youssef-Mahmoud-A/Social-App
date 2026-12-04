@@ -1,6 +1,7 @@
 import { createClient, RedisClientType, } from "redis";
 import { REDIS_URI } from "../../config";
 
+
 export class CacheService {
     private readonly client: RedisClientType
     constructor() {
@@ -13,6 +14,7 @@ export class CacheService {
             console.log(`REDIS CONNECTED!`);
         } catch (error) {
             console.log(`FAILED TO CONNECT REDIS!`);
+            console.log(error);
         }
     }
 

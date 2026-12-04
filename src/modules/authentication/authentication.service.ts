@@ -1,24 +1,70 @@
 import { ConfirmEmailDto, LoginDto, ResendConfirmEmailDto, ResetPasswordDto, SignupDto } from "./dto/authentication.dto";
-import { ConflictException, NotFoundException, TooManyRequestsException } from "../../common/exception";
+import { BadRequestException, ConflictException, NotFoundException, TooManyRequestsException } from "../../common/exception";
 import { UserRepository } from "../../common/repository";
-import { cacheService, CacheService } from "../../common/service";
-import { createLoginCredentials, encryption, hash } from "../../common/security";
+import { cacheService, CacheService, tokenService, TokenService } from "../../common/service";
+import { encryption, hash } from "../../common/security";
 import { EmailSubjectEnum, ProviderEnum } from "../../common/enum";
 import { emailEvent, UserEmailKey, UserEmailTrialsKey } from "../../common/utils/email";
 import { createOtp } from "../../common/utils";
 import { HUser } from "../../DB/Model";
 import { compare } from "bcrypt";
 import { IUser } from "../../common/interface";
+import { ILoginResponse, ISignupGmailRespone } from "./entities/authentication.entities";
+import { OAuth2Client, TokenPayload } from "google-auth-library";
+import { WEB_CLIENT_IDS } from "../../config";
 
 
 
 export class AuthenticationService {
     private userRepository: UserRepository
     private cacheService: CacheService
+    private tokenService: TokenService
+    private client: OAuth2Client;
     constructor() {
         this.cacheService = cacheService
+        this.tokenService = tokenService
         this.userRepository = new UserRepository()
+        this.client = new OAuth2Client()
     }
+
+
+    async verifyGoogleAccount(idToken: string): Promise<TokenPayload> {
+        const ticket = await this.client.verifyIdToken({
+            idToken,
+            audience: WEB_CLIENT_IDS,
+        });
+        const payload = ticket.getPayload();
+        if (!payload?.email_verified) {
+            throw new BadRequestException("Email is not verified!")
+        }
+        return payload;
+    }
+
+    async signupWithGmail({ idToken }: { idToken: string }, issuer: string): Promise<ISignupGmailRespone> {
+
+        const { name, email, picture } = await this.verifyGoogleAccount(idToken);
+
+        const existAccount = await this.userRepository.findOne({
+            filter: { email: email as string }
+        })
+        if (existAccount) {
+            if (existAccount.provider != ProviderEnum.GOOGLE) {
+                throw new ConflictException("Invalid account provider")
+            }
+            return { status: 200, data: await this.tokenService.createLoginCredentials({ user: existAccount, issuer }) };
+        }
+        const user = await this.userRepository.createOne({
+            data: {
+                email,
+                username: name,
+                image: picture,
+                confirmEmail: new Date(),
+                provider: ProviderEnum.GOOGLE
+            }
+        })
+        return { status: 201, data: await this.tokenService.createLoginCredentials({ user, issuer }) };
+    }
+
 
     async sendEmailOtp({
         email,
@@ -72,7 +118,7 @@ export class AuthenticationService {
         return account;
     }
 
-    async login({ email, password }: LoginDto['body']) {
+    async login({ email, password }: LoginDto, issuer: string): Promise<ILoginResponse> {
 
         const account = await this.userRepository.findOne({
             filter: { email, provider: ProviderEnum.SYSTEM, confirmEmail: { $exists: true } }
@@ -86,7 +132,7 @@ export class AuthenticationService {
 
         if (!match) throw new NotFoundException("Password doesn't match!")
 
-        return await createLoginCredentials({ user: account })
+        return this.tokenService.createLoginCredentials({ user: account, issuer })
     }
 
     async confirmEmail({ otp, email }: ConfirmEmailDto): Promise<void> {
@@ -144,7 +190,7 @@ export class AuthenticationService {
     async resetPassword({ otp, email, password }: { otp: string, email: string, password: string }): Promise<void> {
         const account = await this.confirmForgotPassword({ otp, email })
         account.password = await hash(password);
-        account.changeCredentialsTime = new Date() as Date;
+        account.changeCredentialsTime = new Date();
         await account.save();
 
         const result = await Promise.all([

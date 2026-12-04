@@ -40,9 +40,18 @@ const express_1 = require("express");
 const authentication_service_1 = __importDefault(require("./authentication.service"));
 const index_1 = require("../../middleware/index");
 const validators = __importStar(require("./authentication.validation"));
+const utils_1 = require("../../common/utils");
 const router = (0, express_1.Router)({ strict: true, caseSensitive: true });
 router.post("/signup", (0, index_1.validation)(validators.signup), (0, index_1.responseFormatter)(async (req, res, next) => {
     const data = await authentication_service_1.default.signup(req.validate.body);
+    return { status: 201, data };
+}));
+router.post("/signup-with-gmail", (0, index_1.responseFormatter)(async (req, res, next) => {
+    const { data, status } = await authentication_service_1.default.signupWithGmail(req.body, (0, utils_1.getIssuer)(req));
+    return { data, status };
+}));
+router.post("/login", (0, index_1.validation)(validators.login), (0, index_1.responseFormatter)(async (req, res, next) => {
+    const data = await authentication_service_1.default.login(req.validate.body, (0, utils_1.getIssuer)(req));
     return { status: 201, data };
 }));
 router.post("/forgot-password-request", (0, index_1.validation)(validators.forgotPasswordRequest), (0, index_1.responseFormatter)(async (req, res, next) => {
