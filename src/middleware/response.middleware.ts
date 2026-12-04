@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express"
-import { Iresponse } from "../common/interface/index"
+import { IResponse } from "../common/interface/index"
 
 export const responseFormatter =
     (handler: Function) => {
@@ -13,9 +13,9 @@ export const responseFormatter =
                 message = true,
                 data = undefined,
                 extra = undefined
-            }: Iresponse =
+            }: IResponse =
                 await handler(req, res, next) || {}
-            console.log(res.headersSent);
+            console.log("Res headers: " + res.headersSent);
             if (res.headersSent) return;
             return res.status(status).json({
                 message,

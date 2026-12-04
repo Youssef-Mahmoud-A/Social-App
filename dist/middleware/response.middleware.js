@@ -4,7 +4,7 @@ exports.responseFormatter = void 0;
 const responseFormatter = (handler) => {
     return async (req, res, next) => {
         const { status = 200, message = true, data = undefined, extra = undefined } = await handler(req, res, next) || {};
-        console.log(res.headersSent);
+        console.log("Res headers: " + res.headersSent);
         if (res.headersSent)
             return;
         return res.status(status).json({

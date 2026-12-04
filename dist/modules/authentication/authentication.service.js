@@ -9,12 +9,51 @@ const enum_1 = require("../../common/enum");
 const email_1 = require("../../common/utils/email");
 const utils_1 = require("../../common/utils");
 const bcrypt_1 = require("bcrypt");
+const google_auth_library_1 = require("google-auth-library");
+const config_1 = require("../../config");
 class AuthenticationService {
     userRepository;
     cacheService;
+    tokenService;
+    client;
     constructor() {
         this.cacheService = service_1.cacheService;
+        this.tokenService = service_1.tokenService;
         this.userRepository = new repository_1.UserRepository();
+        this.client = new google_auth_library_1.OAuth2Client();
+    }
+    async verifyGoogleAccount(idToken) {
+        const ticket = await this.client.verifyIdToken({
+            idToken,
+            audience: config_1.WEB_CLIENT_IDS,
+        });
+        const payload = ticket.getPayload();
+        if (!payload?.email_verified) {
+            throw new exception_1.BadRequestException("Email is not verified!");
+        }
+        return payload;
+    }
+    async signupWithGmail({ idToken }, issuer) {
+        const { name, email, picture } = await this.verifyGoogleAccount(idToken);
+        const existAccount = await this.userRepository.findOne({
+            filter: { email: email }
+        });
+        if (existAccount) {
+            if (existAccount.provider != enum_1.ProviderEnum.GOOGLE) {
+                throw new exception_1.ConflictException("Invalid account provider");
+            }
+            return { status: 200, data: await this.tokenService.createLoginCredentials({ user: existAccount, issuer }) };
+        }
+        const user = await this.userRepository.createOne({
+            data: {
+                email,
+                username: name,
+                image: picture,
+                confirmEmail: new Date(),
+                provider: enum_1.ProviderEnum.GOOGLE
+            }
+        });
+        return { status: 201, data: await this.tokenService.createLoginCredentials({ user, issuer }) };
     }
     async sendEmailOtp({ email, subject, data, expiresIn = 300, maxTrials = 3, blockInSeconds = 600 }) {
         const existOTP_ttl = await this.cacheService.ttl({ key: (0, email_1.UserEmailKey)({ email, subject }) });
@@ -50,6 +89,19 @@ class AuthenticationService {
         });
         await this.sendEmailOtp({ email, subject: enum_1.EmailSubjectEnum.CONFIRM_EMAIL, data: { username } });
         return account;
+    }
+    async login({ email, password }, issuer) {
+        const account = await this.userRepository.findOne({
+            filter: { email, provider: enum_1.ProviderEnum.SYSTEM, confirmEmail: { $exists: true } }
+        });
+        if (!account) {
+            throw new exception_1.NotFoundException("Account doesn't exist! OR Email is not confirmed!");
+        }
+        ;
+        const match = await (0, bcrypt_1.compare)(password, account.password);
+        if (!match)
+            throw new exception_1.NotFoundException("Password doesn't match!");
+        return this.tokenService.createLoginCredentials({ user: account, issuer });
     }
     async confirmEmail({ otp, email }) {
         const account = await this.userRepository.findOne({
