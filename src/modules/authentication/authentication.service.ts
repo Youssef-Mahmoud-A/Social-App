@@ -111,7 +111,7 @@ export class AuthenticationService {
 
         const account = await this.userRepository.createOne({
             data: {
-                username, email, password: await hash(password), phone: await encryption(phone)
+                username, email, phone, password
             }
         });
         await this.sendEmailOtp({ email, subject: EmailSubjectEnum.CONFIRM_EMAIL, data: { username } })

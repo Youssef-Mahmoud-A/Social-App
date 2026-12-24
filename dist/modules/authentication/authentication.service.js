@@ -84,7 +84,7 @@ class AuthenticationService {
             throw new exception_1.ConflictException("Email exists!");
         const account = await this.userRepository.createOne({
             data: {
-                username, email, password: await (0, security_1.hash)(password), phone: await (0, security_1.encryption)(phone)
+                username, email, phone, password
             }
         });
         await this.sendEmailOtp({ email, subject: enum_1.EmailSubjectEnum.CONFIRM_EMAIL, data: { username } });

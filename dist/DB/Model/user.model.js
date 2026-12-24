@@ -36,6 +36,8 @@ const userSchema = new mongoose_1.default.Schema({
     image: String,
     coverImage: [String],
     changeCredentialsTime: Date,
+    status: { type: Number, enum: index_js_1.AccountStatusEnum, default: index_js_1.AccountStatusEnum.ACTIVE },
+    changeStatusAt: Date,
     gender: {
         type: Number,
         enum: index_js_1.GenderEnum,

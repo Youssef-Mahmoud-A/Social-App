@@ -1,6 +1,8 @@
 import mongoose, { HydratedDocument } from "mongoose";
-import { GenderEnum, ProviderEnum, RoleEnum } from "../../common/enum/index.js";
+import { AccountStatusEnum, GenderEnum, ProviderEnum, RoleEnum } from "../../common/enum/index.js";
 import { IUser } from "../../common/interface";
+import { hash } from "../../common/security/hash.security.js";
+import { encryption } from "../../common/security/encryption.security.js";
 
 const userSchema = new mongoose.Schema<IUser>({
 
@@ -38,6 +40,8 @@ const userSchema = new mongoose.Schema<IUser>({
     image: String,
     coverImage: [String],
     changeCredentialsTime: Date,
+    status: { type: Number, enum: AccountStatusEnum, default: AccountStatusEnum.ACTIVE },
+    changeStatusAt: Date,
 
     gender: {
         type: Number,
@@ -71,6 +75,32 @@ userSchema.virtual("username").set(function (value) {
 }).get(function () {
     return `${this.firstName} ${this.lastName}`
 })
+
+// userSchema.pre('save', async function () {
+//     console.log(this.isDirectModified("extra.name"));
+
+//     if (this.isModified("password")) {
+//         this.password = await hash(this.password)
+//     }
+//     if (this.isModified("phone")) {
+//         this.phone = await encryption(this.phone as string)
+//     }
+// })
+
+// userSchema.post('save', function (doc) {
+//     // console.log({ doc });
+// })
+
+// userSchema.pre(["findOne", "find"], function () {
+//     const query = this.getFilter();
+//     console.log(query);
+
+//     if (query.paranoid != false)
+//         this.setQuery({ ...query, status: { $ne: AccountStatusEnum.ARCHIVED } })
+
+//     console.log({ post: this.getFilter() });
+
+// })
 
 export const UserModel = mongoose.models.User || mongoose.model<IUser>("User", userSchema)
 export type HUser = HydratedDocument<IUser>
