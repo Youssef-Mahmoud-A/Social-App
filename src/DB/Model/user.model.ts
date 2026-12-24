@@ -76,31 +76,49 @@ userSchema.virtual("username").set(function (value) {
     return `${this.firstName} ${this.lastName}`
 })
 
-// userSchema.pre('save', async function () {
-//     console.log(this.isDirectModified("extra.name"));
+userSchema.pre('save', async function () {
 
-//     if (this.isModified("password")) {
-//         this.password = await hash(this.password)
-//     }
-//     if (this.isModified("phone")) {
-//         this.phone = await encryption(this.phone as string)
-//     }
-// })
+    if (this.isModified("password")) {
+        this.password = await hash(this.password)
+    }
+    if (this.isModified("phone")) {
+        this.phone = await encryption(this.phone as string)
+    }
+})
 
-// userSchema.post('save', function (doc) {
-//     // console.log({ doc });
-// })
+userSchema.pre(["findOne", "find", "countDocuments"], function () {
+    const query = this.getFilter();
+    if (query.paranoid != false)
+        this.setQuery({ ...query, status: { $ne: AccountStatusEnum.ARCHIVED } })
 
-// userSchema.pre(["findOne", "find"], function () {
-//     const query = this.getFilter();
-//     console.log(query);
+})
 
-//     if (query.paranoid != false)
-//         this.setQuery({ ...query, status: { $ne: AccountStatusEnum.ARCHIVED } })
+userSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function () {
+    const query = this.getFilter();
+    const update = this.getUpdate() as HUser
+    if (update.status == AccountStatusEnum.ACTIVE) {
+        this.setQuery({ ...query, status: { $eq: AccountStatusEnum.ARCHIVED } })
+    } else if (update.status == AccountStatusEnum.ARCHIVED) {
+        this.setQuery({ ...query, status: { $ne: AccountStatusEnum.ARCHIVED } })
+    }
+    if (!update.status && query.paranoid != false) {
+        this.setQuery({ ...query, status: { $ne: AccountStatusEnum.ARCHIVED } })
+    }
 
-//     console.log({ post: this.getFilter() });
+    this.setUpdate({
+        ...this.getUpdate(),
+        ...(update.status ? { changeStatusAt: new Date() } : {})
+    })
+})
 
-// })
+userSchema.pre(["deleteOne", "deleteMany", "findOneAndDelete"], function () {
+    const query = this.getFilter();
+
+    if (!query.force) {
+        this.setQuery({ ...query, status: { $eq: AccountStatusEnum.ARCHIVED } })
+    }
+})
+
 
 export const UserModel = mongoose.models.User || mongoose.model<IUser>("User", userSchema)
 export type HUser = HydratedDocument<IUser>

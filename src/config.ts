@@ -31,3 +31,10 @@ export const REFRESH_TOKEN_EXPIRES_IN: number = parseInt(process.env.REFRESH_TOK
 
 export const WEB_CLIENT_IDS: string[] = process.env.WEB_CLIENT_IDS?.split(",") || []
 export const ORIGINS: string[] = process.env.ORIGINS?.split(",") || [] 
+
+
+export const AWS_BUCKET_NAME: string = process.env.AWS_BUCKET_NAME as string
+export const AWS_REGION: string = process.env.AWS_REGION as string
+export const AWS_ACESS_KEY_ID: string = process.env.AWS_ACESS_KEY_ID as string
+export const AWS_SECRET_ACESS_KEY_ID: string = process.env.AWS_SECRET_ACESS_KEY_ID as string
+export const AWS_S3_EXPIRES_IN : number = parseInt(process.env.AWS_S3_EXPIRES_IN ?? "1800")

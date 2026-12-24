@@ -5,9 +5,22 @@ const middleware_1 = require("../../middleware");
 const enum_1 = require("../../common/enum");
 const user_service_1 = require("./user.service");
 const utils_1 = require("../../common/utils");
+const multer_1 = require("../../common/utils/multer");
 const router = (0, express_1.Router)({ caseSensitive: true, strict: true });
 router.get("/", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     return { data: req.user };
+}));
+router.patch("/profile-image", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const url = await user_service_1.userService.profileImage(req.body, req.user);
+    return { data: url };
+}));
+router.patch("/profile-cover-image", (0, middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
+    multerMiddleware: (0, multer_1.localFileUpload)({}).array("attachments", 3),
+    validation: multer_1.fileValidation.image,
+    customPath: "User"
+}), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const account = await user_service_1.userService.profileCoverImages(req.files, req.user);
+    return { data: account };
 }));
 router.post("/rotate-token", (0, middleware_1.authentication)(enum_1.TokenTypeEnum.REFRESH), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_1.userService.rotateToken(req.payload, req.user, (0, utils_1.getIssuer)(req));

@@ -8,9 +8,32 @@ const config_1 = require("../../config");
 class UserService {
     tokenService;
     cacheService;
+    cloudService;
     constructor() {
         this.tokenService = service_1.tokenService;
         this.cacheService = service_1.cacheService;
+        this.cloudService = service_1.cloudService;
+    }
+    async profileImage({ ContentType, OriginalName }, user) {
+        const oldImage = user.image;
+        const { Key, url } = await this.cloudService.createPreSignedUploadAssetLink({
+            OriginalName,
+            ContentType,
+            path: `User/${user._id.toString()}/profile`
+        });
+        return url;
+    }
+    async profileCoverImages(files, user) {
+        const oldCover = user.coverImage || [];
+        user.coverImage = await this.cloudService.uploadAssets({
+            files,
+            path: `User/${user._id.toString()}/profile/cover`
+        });
+        await user.save();
+        if (oldCover?.length) {
+            await this.cloudService.deleteAssets({ Keys: oldCover });
+        }
+        return user.toJSON();
     }
     async rotateToken(payload, user, issuer) {
         const accessExpiresIn = (payload.iat + config_1.ACCESS_TOKEN_EXPIRES_IN) * 1000;

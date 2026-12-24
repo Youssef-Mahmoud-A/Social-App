@@ -4,10 +4,14 @@ import { globalErrorHandling } from './middleware';
 import { ORIGINS, PORT } from './config';
 import { bootstrapDB } from './DB/connection.db';
 import cors from 'cors'
-import { HUser, UserModel } from './DB/Model';
-import { ProviderEnum } from './common/enum';
-import { UserRepository } from './common/repository';
+import { promisify } from 'node:util'
+import { pipeline } from 'node:stream'
+import { cloudService } from './common/service';
+import { schema } from './modules/graphql';
+import { createHandler } from 'graphql-http/lib/use/express';
 
+
+const s3ResponsePipe = promisify(pipeline)
 
 const app: express.Application = express()
 
@@ -23,31 +27,35 @@ var corsOptions = {
 
 
 app.use(cors(), express.json())
-bootstrapDB(app, PORT)
+app.use("/assets", express.static("./assets"))
 
-app.all("/", (req: express.Request, res: express.Response, next: express.NextFunction): void => {
-    res.status(200).json({ message: "Done" })
+app.all("/graphql", createHandler({ schema: schema }))
+
+app.get("/sayHi", (req: express.Request, res: express.Response, next: express.NextFunction): express.Response => {
+    return res.json({ message: "welcome" })
+})
+
+bootstrapDB(app, PORT)
+app.get("/uploads/pre-signed/*path", async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const Key = (req.params.path as string[]).join("/")
+    const { download = 'fasle', filename = (req.params.path as string[]).pop() } = req.query as { download?: 'true' | 'false', filename?: string }
+    const url = await cloudService.createPreSignedFetchAssetLink({ Key })
+    return res.status(200).json({ message: "Done", url })
+})
+app.get("/uploads/*path", async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const Key = (req.params.path as string[]).join("/")
+    const { download = 'fasle', filename = (req.params.path as string[]).pop() } = req.query as { download?: 'true' | 'false', filename?: string }
+    const { Body } = await cloudService.getAsset({ Key })
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    if (download == 'true') {
+        res.setHeader("content-disposition", `attachment; filename="${filename}`)
+    }
+    return await s3ResponsePipe(Body as NodeJS.ReadableStream, res)
+})
+app.all("/", async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<express.Response> => {
+    return res.status(200).json({ message: "Done" })
 })
 
 app.use("/auth", authenticationController)
 app.use("/user", userController)
 app.use(globalErrorHandling)
-
-// async function test() {
-//     // const user = new UserModel({
-//     //     extra:{name:"Ali"},
-//     //     firstName: "Testing",
-//     //     lastName: "Hooks",
-//     //     email: `${Date.now()}@gmail.com`,
-//     //     password: "ay7agamshmohem",
-//     //     phone: "012321341023"
-//     // })
-//     // await user.save()
-//     const userModel = new UserRepository();
-//     const user = await userModel.findOne({
-//         filter: {paranoid:false},
-//     }) as HUser
-//     console.log(user);
-// }
-
-// test()
