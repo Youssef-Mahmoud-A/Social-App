@@ -11,7 +11,7 @@ import { StorageApproachEnum } from '../../enum';
 
 
 export const fileValidation = {
-    image: ['image/jpeg', 'image/png', 'image/gif'],
+    image: ['image/jpg', 'image/jpeg', 'image/png', 'image/gif'],
     files: ['application/pdf', 'application/json']
 }
 
@@ -20,7 +20,7 @@ export const localFileUpload = ({ maxFileSize = 5, storageApproach = StorageAppr
 }: {
     maxFileSize?: number, storageApproach?: StorageApproachEnum
 }) => {
-    const storage = StorageApproachEnum.MEMORY ? multer.memoryStorage() : multer.diskStorage({
+    const storage = storageApproach === StorageApproachEnum.MEMORY ? multer.memoryStorage() : multer.diskStorage({
         destination(req, file, callback) {
             callback(null, tmpdir())
         },
@@ -40,7 +40,7 @@ export const processFile = async ({ customPath = "general", file, validation
     }
     const result = await fileTypeFromBuffer(file.buffer)
     if (!result || !validation.includes(result.mime)) {
-        await unlink(file.path)
+        if (file.path) await unlink(file.path)
         throw new BadRequestException("Your file has an invalid format!")
     } else {
         if (file.path) {

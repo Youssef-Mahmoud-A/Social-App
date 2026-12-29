@@ -1,10 +1,12 @@
 import { NextFunction, Request, Response, Router } from "express";
-import { authentication, responseFormatter, uploadMiddleware } from "../../middleware";
+import { authentication, responseFormatter, uploadMiddleware, validation } from "../../middleware";
 import { TokenTypeEnum } from "../../common/enum";
 import { userService } from "./user.service";
 import { getIssuer } from "../../common/utils";
 import { fileValidation, localFileUpload } from "../../common/utils/multer";
-import { IResponse, IUser } from "../../common/interface";
+import { IFriendRequest, IResponse, IUser } from "../../common/interface";
+import * as validators from './user.validation'
+import { acceptFriendRequestDto, blockDto, removeFriendDto } from "./dto/user.dto";
 const router = Router({ caseSensitive: true, strict: true });
 
 router.get("/", authentication(), responseFormatter(
@@ -63,4 +65,52 @@ router.post("/logout", authentication(), responseFormatter(
         return data
     }));
 
+router.post("/send-friend-request",
+    authentication(),
+    validation(validators.sendFriendRequest),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+            const request = await userService.sendFriendRequest(req.body, req.user)
+            return { data: request }
+        }
+    ))
+
+router.patch("/accept-friend-request/:friendRequestId",
+    authentication(),
+    validation(validators.acceptFriendRequest),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+            const request = await userService.acceptFriendRequest(req.params as acceptFriendRequestDto, req.user)
+            return { data: request }
+        }
+    ))
+
+router.patch("/cancel-friend-request/:friendRequestId",
+    authentication(),
+    validation(validators.acceptFriendRequest),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+            const request = await userService.cancelFriendRequest(req.params as acceptFriendRequestDto, req.user)
+            return { data: request }
+        }
+    ))
+
+router.delete("/remove-friend/:friendId",
+    authentication(),
+    validation(validators.removeFriend),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+            await userService.removeFriend(req.params as removeFriendDto, req.user)
+        }
+    ))
+
+router.patch("/block/:blockId",
+    authentication(),
+    validation(validators.block),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+            await userService.block(req.params as blockDto, req.user)
+        }
+    ))
+    
 export default router

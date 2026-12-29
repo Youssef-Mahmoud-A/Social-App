@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { GenderEnum, LanguageEnum } from '../enum';
+import { GenderEnum, LanguageEnum, PrivacyEnum } from '../enum';
 
 const validationMessage = {
     username: {
@@ -30,15 +30,17 @@ export const generalValidationFields = {
     username: (lang: LanguageEnum) => z.string().min(2, { message: lang == LanguageEnum.EN ? validationMessage.username.en : validationMessage.username.ar }).max(51),
     phone: (lang: LanguageEnum) => z.e164(),
     gender: (lang: LanguageEnum) => z.enum(GenderEnum),
+    privacy: (lang: LanguageEnum) => z.coerce.number().pipe(z.enum(PrivacyEnum)),
     id: (lang: LanguageEnum) => z.string().refine((data) => { return mongoose.Types.ObjectId.isValid(data) }, { message: "invalid ID format!!" }),
-    file: (lang: LanguageEnum) => z.strictObject({
+    file: (lang: LanguageEnum) => z.object({
+
         fieldname: z.string(),
         originalname: z.string(),
         encoding: z.string(),
         mimetype: z.string(),
         buffer: z.instanceof(Buffer),
         size: z.number(),
-        path: z.string(),
+        path: z.string().optional(),
     }),
     matchFields
 }

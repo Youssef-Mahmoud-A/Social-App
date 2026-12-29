@@ -1,8 +1,8 @@
 import { ConfirmEmailDto, LoginDto, ResendConfirmEmailDto, ResetPasswordDto, SignupDto } from "./dto/authentication.dto";
 import { BadRequestException, ConflictException, NotFoundException, TooManyRequestsException } from "../../common/exception";
 import { UserRepository } from "../../common/repository";
-import { cacheService, CacheService, tokenService, TokenService } from "../../common/service";
-import { encryption, hash } from "../../common/security";
+import { cacheService, CacheService, notificationService, NotificationService, tokenService, TokenService } from "../../common/service";
+import { hash } from "../../common/security";
 import { EmailSubjectEnum, ProviderEnum } from "../../common/enum";
 import { emailEvent, UserEmailKey, UserEmailTrialsKey } from "../../common/utils/email";
 import { createOtp } from "../../common/utils";
@@ -19,12 +19,14 @@ export class AuthenticationService {
     private userRepository: UserRepository
     private cacheService: CacheService
     private tokenService: TokenService
+    private notificationService: NotificationService
     private client: OAuth2Client;
     constructor() {
         this.cacheService = cacheService
         this.tokenService = tokenService
         this.userRepository = new UserRepository()
         this.client = new OAuth2Client()
+        this.notificationService = notificationService
     }
 
 
@@ -118,7 +120,7 @@ export class AuthenticationService {
         return account;
     }
 
-    async login({ email, password }: LoginDto, issuer: string): Promise<ILoginResponse> {
+    async login({ email, password, FCM }: LoginDto, issuer: string): Promise<ILoginResponse> {
 
         const account = await this.userRepository.findOne({
             filter: { email, provider: ProviderEnum.SYSTEM, confirmEmail: { $exists: true } }
@@ -130,8 +132,22 @@ export class AuthenticationService {
 
         const match = await compare(password, account.password)
 
-        if (!match) throw new NotFoundException("Password doesn't match!")
+        if (!match) throw new NotFoundException("Password doesn't match!");
 
+        await this.notificationService.sendNotifications({
+            tokens: await this.notificationService.getFCMs({ userId: account._id, }),
+            notification: {
+                title: "login session",
+                body: "new login"
+            }
+        })
+
+        if (FCM) {
+            await this.notificationService.addFCM({
+                userId: account._id,
+                FCM
+            })
+        }
         return this.tokenService.createLoginCredentials({ user: account, issuer })
     }
 

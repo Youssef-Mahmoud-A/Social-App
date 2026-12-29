@@ -2,6 +2,8 @@ import { NextFunction, Request, Response } from "express";
 import { LanguageEnum } from "../common/enum";
 import { BadRequestException } from "../common/exception";
 import { ZodType } from "zod";
+
+
 /* 
 export const login = (lang:LanguageEnum) => {
     return z.object({
@@ -22,6 +24,8 @@ export const validation = (schema: ValidationSchemaType) => {
             body: req.body,
             query: req.query,
             params: req.params,
+            file: req.file,
+            files: req.files
         })
         if (!validationResult.success) {
             throw new BadRequestException("Validation Error", validationResult.error.issues);

@@ -3,7 +3,7 @@ import authService from "./authentication.service";
 import { responseFormatter, validation } from "../../middleware/index";
 import * as validators from "./authentication.validation"
 import { IResponse, IUser } from "../../common/interface";
-import { ILoginResponse, ISignupGmailRespone } from "./entities/authentication.entities";
+import { ILoginResponse } from "./entities/authentication.entities";
 import { getIssuer } from "../../common/utils";
 
 const router = Router({ strict: true, caseSensitive: true })

@@ -32,6 +32,8 @@ const userSchema = new mongoose_1.default.Schema({
             return this.provider == index_js_1.ProviderEnum.SYSTEM;
         }
     },
+    friends: [{ type: mongoose_1.default.Types.ObjectId, ref: 'User' }],
+    blocked: [{ type: mongoose_1.default.Types.ObjectId, ref: 'User' }],
     phone: String,
     DOB: Date,
     confirmEmail: Date,

@@ -52,6 +52,18 @@ app.get("/uploads/*path", async (req, res, next) => {
 app.all("/", async (req, res, next) => {
     return res.status(200).json({ message: "Done" });
 });
+app.post("/send-notification", async (req, res, next) => {
+    const token = req.body.token;
+    await service_1.notificationService.sendNotification({
+        token,
+        notification: {
+            title: "testing",
+            body: "testingBody"
+        }
+    });
+    return res.status(200).json({ message: "Done" });
+});
 app.use("/auth", modules_1.authenticationController);
 app.use("/user", modules_1.userController);
+app.use("/post", modules_1.postController);
 app.use(middleware_1.globalErrorHandling);

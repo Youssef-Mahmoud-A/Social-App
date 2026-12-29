@@ -12,11 +12,11 @@ const exception_1 = require("../../exception");
 const node_os_1 = require("node:os");
 const enum_1 = require("../../enum");
 exports.fileValidation = {
-    image: ['image/jpeg', 'image/png', 'image/gif'],
+    image: ['image/jpg', 'image/jpeg', 'image/png', 'image/gif'],
     files: ['application/pdf', 'application/json']
 };
 const localFileUpload = ({ maxFileSize = 5, storageApproach = enum_1.StorageApproachEnum.MEMORY }) => {
-    const storage = enum_1.StorageApproachEnum.MEMORY ? multer_1.default.memoryStorage() : multer_1.default.diskStorage({
+    const storage = storageApproach === enum_1.StorageApproachEnum.MEMORY ? multer_1.default.memoryStorage() : multer_1.default.diskStorage({
         destination(req, file, callback) {
             callback(null, (0, node_os_1.tmpdir)());
         },
@@ -33,7 +33,8 @@ const processFile = async ({ customPath = "general", file, validation }) => {
     }
     const result = await (0, file_type_1.fileTypeFromBuffer)(file.buffer);
     if (!result || !validation.includes(result.mime)) {
-        await (0, promises_1.unlink)(file.path);
+        if (file.path)
+            await (0, promises_1.unlink)(file.path);
         throw new exception_1.BadRequestException("Your file has an invalid format!");
     }
     else {

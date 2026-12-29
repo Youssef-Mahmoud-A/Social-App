@@ -7,7 +7,7 @@ const uploadMiddleware = ({ isRequired = true, multerMiddleware, customPath = "g
     return (req, res, next) => {
         multerMiddleware(req, res, async (error) => {
             if (error) {
-                next(new Error(error.message, { cause: { status: 400 } }));
+                next(new exception_1.BadRequestException(error.message));
                 return;
             }
             try {
@@ -20,7 +20,7 @@ const uploadMiddleware = ({ isRequired = true, multerMiddleware, customPath = "g
                 next();
             }
             catch (error) {
-                next(new Error(error.message, { cause: { status: 400 } }));
+                next(new exception_1.BadRequestException(error.message));
             }
         });
     };

@@ -2,20 +2,21 @@ import { z } from "zod";
 import { LanguageEnum } from "../../common/enum";
 import { generalValidationFields } from "../../common/utils";
 
-export const loginSchema = (lang:LanguageEnum) => {
+export const loginSchema = (lang: LanguageEnum) => {
     return z.strictObject({
         email: generalValidationFields.email(lang),
-        password: generalValidationFields.password(lang)
+        password: generalValidationFields.password(lang),
+        FCM: z.string().optional()
     })
 }
 
-export const login = (lang:LanguageEnum) => {
+export const login = (lang: LanguageEnum) => {
     return z.object({
         body: loginSchema(lang)
     })
 }
 
-export const signup = (lang:LanguageEnum) => {
+export const signup = (lang: LanguageEnum) => {
     return z.object({
         body: loginSchema(lang).safeExtend({
             username: generalValidationFields.username(lang),
@@ -36,7 +37,7 @@ export const signup = (lang:LanguageEnum) => {
     })
 }
 
-export const confirmEmail = (lang:LanguageEnum) => {
+export const confirmEmail = (lang: LanguageEnum) => {
     return z.object({
         body: z.strictObject({
             email: generalValidationFields.email(lang),
@@ -45,7 +46,7 @@ export const confirmEmail = (lang:LanguageEnum) => {
     })
 }
 
-export const resendConfirmEmail = (lang:LanguageEnum) => {
+export const resendConfirmEmail = (lang: LanguageEnum) => {
     return z.object({
         body: z.strictObject({
             email: generalValidationFields.email(lang)
@@ -53,7 +54,7 @@ export const resendConfirmEmail = (lang:LanguageEnum) => {
     })
 }
 
-export const forgotPasswordRequest = (lang:LanguageEnum) => {
+export const forgotPasswordRequest = (lang: LanguageEnum) => {
     return z.object({
         body: z.strictObject({
             email: generalValidationFields.email(lang)
@@ -61,7 +62,7 @@ export const forgotPasswordRequest = (lang:LanguageEnum) => {
     })
 }
 
-export const confirmForgotPassword = (lang:LanguageEnum) => {
+export const confirmForgotPassword = (lang: LanguageEnum) => {
     return z.object({
         body: z.strictObject({
             email: generalValidationFields.email(lang),
@@ -70,7 +71,7 @@ export const confirmForgotPassword = (lang:LanguageEnum) => {
     })
 }
 
-export const resetPassword = (lang:LanguageEnum) => {
+export const resetPassword = (lang: LanguageEnum) => {
     return z.object({
         body: z.strictObject({
             email: generalValidationFields.email(lang),

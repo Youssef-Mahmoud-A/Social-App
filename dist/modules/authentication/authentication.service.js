@@ -15,12 +15,14 @@ class AuthenticationService {
     userRepository;
     cacheService;
     tokenService;
+    notificationService;
     client;
     constructor() {
         this.cacheService = service_1.cacheService;
         this.tokenService = service_1.tokenService;
         this.userRepository = new repository_1.UserRepository();
         this.client = new google_auth_library_1.OAuth2Client();
+        this.notificationService = service_1.notificationService;
     }
     async verifyGoogleAccount(idToken) {
         const ticket = await this.client.verifyIdToken({
@@ -90,7 +92,7 @@ class AuthenticationService {
         await this.sendEmailOtp({ email, subject: enum_1.EmailSubjectEnum.CONFIRM_EMAIL, data: { username } });
         return account;
     }
-    async login({ email, password }, issuer) {
+    async login({ email, password, FCM }, issuer) {
         const account = await this.userRepository.findOne({
             filter: { email, provider: enum_1.ProviderEnum.SYSTEM, confirmEmail: { $exists: true } }
         });
@@ -101,6 +103,19 @@ class AuthenticationService {
         const match = await (0, bcrypt_1.compare)(password, account.password);
         if (!match)
             throw new exception_1.NotFoundException("Password doesn't match!");
+        await this.notificationService.sendNotifications({
+            tokens: await this.notificationService.getFCMs({ userId: account._id, }),
+            notification: {
+                title: "login session",
+                body: "new login"
+            }
+        });
+        if (FCM) {
+            await this.notificationService.addFCM({
+                userId: account._id,
+                FCM
+            });
+        }
         return this.tokenService.createLoginCredentials({ user: account, issuer });
     }
     async confirmEmail({ otp, email }) {

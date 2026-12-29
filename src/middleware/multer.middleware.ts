@@ -10,7 +10,7 @@ export const uploadMiddleware = ({ isRequired = true, multerMiddleware, customPa
     return (req: Request, res: Response, next: NextFunction) => {
         multerMiddleware(req, res, async (error?: any) => {
             if (error) {
-                next(new Error(error.message, { cause: { status: 400 } }))
+                next(new BadRequestException(error.message))
                 return;
             }
             try {
@@ -22,7 +22,7 @@ export const uploadMiddleware = ({ isRequired = true, multerMiddleware, customPa
                 await processMulterUpload({ customPath, validation, req })
                 next()
             } catch (error: any) {
-                next(new Error(error.message, { cause: { status: 400 } }))
+                next(new BadRequestException(error.message))
             }
         })
 

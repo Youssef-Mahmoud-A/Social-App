@@ -6,7 +6,8 @@ const utils_1 = require("../../common/utils");
 const loginSchema = (lang) => {
     return zod_1.z.strictObject({
         email: utils_1.generalValidationFields.email(lang),
-        password: utils_1.generalValidationFields.password(lang)
+        password: utils_1.generalValidationFields.password(lang),
+        FCM: zod_1.z.string().optional()
     });
 };
 exports.loginSchema = loginSchema;

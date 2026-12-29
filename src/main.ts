@@ -1,12 +1,12 @@
 import express from 'express'
-import { authenticationController, userController } from './modules';
+import { authenticationController, postController, userController } from './modules';
 import { globalErrorHandling } from './middleware';
 import { ORIGINS, PORT } from './config';
 import { bootstrapDB } from './DB/connection.db';
 import cors from 'cors'
 import { promisify } from 'node:util'
 import { pipeline } from 'node:stream'
-import { cloudService } from './common/service';
+import { cloudService, notificationService } from './common/service';
 import { schema } from './modules/graphql';
 import { createHandler } from 'graphql-http/lib/use/express';
 
@@ -56,6 +56,19 @@ app.all("/", async (req: express.Request, res: express.Response, next: express.N
     return res.status(200).json({ message: "Done" })
 })
 
+app.post("/send-notification", async (req: express.Request, res: express.Response, next: express.NextFunction): Promise<express.Response> => {
+    const token = req.body.token
+    await notificationService.sendNotification({
+        token,
+        notification: {
+            title: "testing",
+            body: "testingBody"
+        }
+    })
+    return res.status(200).json({ message: "Done" })
+})
+
 app.use("/auth", authenticationController)
 app.use("/user", userController)
+app.use("/post", postController)
 app.use(globalErrorHandling)
