@@ -38,6 +38,47 @@ class PostService {
         });
         return post;
     }
+    async updatePost({ allowShare, privacy, content, mentions }, { postId }, user, files) {
+        const post = await this.postRepository.findOne({
+            filter: {
+                _id: postId, createdBy: user._id
+            }
+        });
+        if (!post) {
+            throw new exception_1.NotFoundException("Invalid post to update!");
+        }
+        if (mentions?.length && (await this.userRepository.find({ filter: { _id: { $in: mentions } } })).length != mentions.length) {
+            throw new exception_1.NotFoundException("Some of mentioned accounts do not exist!");
+        }
+        let attachments;
+        if (files?.length) {
+            attachments = await this.cloudService.uploadAssets({ files, path: `Post/${post.folderId}` });
+        }
+        const updatedPost = await this.postRepository.findOneAndUpdate({
+            filter: {
+                _id: postId, createdBy: user._id
+            },
+            update: {
+                allowShare,
+                privacy,
+                content,
+                mentions,
+                attachments,
+            }
+        });
+        if (!updatedPost) {
+            throw new exception_1.NotFoundException("Invalid post to update!");
+        }
+        if (attachments && post.attachments?.length) {
+            try {
+                await this.cloudService.deleteAssets({ Keys: post.attachments });
+            }
+            catch (error) {
+                console.log("Failed to delete old post images", post.attachments, error);
+            }
+        }
+        return updatedPost;
+    }
     async getPosts(user) {
         return await this.postRepository.find({
             filter: { createdBy: user._id },

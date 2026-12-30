@@ -24,6 +24,21 @@ router.post("/",
         }
     ))
 
+router.patch("/:postId",
+    authentication(),
+    uploadMiddleware({
+        multerMiddleware: localFileUpload({}).array("attachments", 3),
+        validation: fileValidation.image,
+        isRequired: false
+    }),
+    validation(validators.updatePost),
+    responseFormatter(
+        async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IPost>> => {
+            const post = await postService.updatePost(req.validate.body, req.validate.params, req.user, req.files as Express.Multer.File[])
+            return { data: post }
+        }
+    ))
+
 router.get("/",
     authentication(),
     responseFormatter(

@@ -47,6 +47,14 @@ router.post("/", (0, middleware_1.authentication)(), (0, middleware_1.uploadMidd
     const post = await post_service_1.postService.create(req.validate.body, req.user, req.files);
     return { data: post };
 }));
+router.patch("/:postId", (0, middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
+    multerMiddleware: (0, multer_1.localFileUpload)({}).array("attachments", 3),
+    validation: multer_1.fileValidation.image,
+    isRequired: false
+}), (0, middleware_1.validation)(validators.updatePost), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const post = await post_service_1.postService.updatePost(req.validate.body, req.validate.params, req.user, req.files);
+    return { data: post };
+}));
 router.get("/", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const posts = await post_service_1.postService.getPosts(req.user);
     return { data: posts };
