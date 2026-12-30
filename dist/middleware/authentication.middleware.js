@@ -22,13 +22,8 @@ const authentication = (tokenType = index_js_1.TokenTypeEnum.ACCESS) => {
             case "Bearer":
                 await (0, exports.bearerAuth)({ req, tokenType });
                 break;
-            case "Basic":
-                const [email, password] = Buffer.from(credential, 'base64').toString()?.split(":");
-                req.user = await token_service_js_1.tokenService.basicAuth({ email, password });
-                break;
             default:
                 throw new domain_exception_js_1.BadRequestException("Invalid authentication approach");
-                break;
         }
         next();
     };

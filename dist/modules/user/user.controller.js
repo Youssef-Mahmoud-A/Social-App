@@ -58,7 +58,7 @@ router.patch("/profile-cover-image", (0, middleware_1.authentication)(), (0, mid
 }));
 router.post("/rotate-token", (0, middleware_1.authentication)(enum_1.TokenTypeEnum.REFRESH), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_1.userService.rotateToken(req.payload, req.user, (0, utils_1.getIssuer)(req));
-    return data;
+    return { data };
 }));
 router.post("/logout", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_1.userService.logout(req.payload, req.user, req.body);

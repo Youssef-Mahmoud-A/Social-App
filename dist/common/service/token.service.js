@@ -12,7 +12,6 @@ const enum_1 = require("../enum");
 const exception_1 = require("../exception");
 const utils_1 = require("../utils");
 const node_crypto_1 = require("node:crypto");
-const bcrypt_1 = require("bcrypt");
 class TokenService {
     userRepository;
     cacheService;
@@ -103,19 +102,9 @@ class TokenService {
     }
     async createRevokeToken({ payload }) {
         const consumedTime = (Math.ceil((Date.now() / 1000) - payload.iat));
-        const refreshExpiresIn = payload.iat + config_1.REFRESH_TOKEN_EXPIRES_IN;
-        const ttl = refreshExpiresIn - consumedTime;
+        const ttl = config_1.REFRESH_TOKEN_EXPIRES_IN - consumedTime;
         await this.cacheService.set({ key: this.userRevokeTokenKey({ userId: payload.sub, jti: payload.jti }), value: payload.jti, ttl });
         return;
-    }
-    async basicAuth({ email, password }) {
-        const account = await this.userRepository.findOne({ filter: { email } });
-        if (!account)
-            throw new exception_1.NotFoundException("Invalid login data", { extra: "Extra Test" });
-        const match = await (0, bcrypt_1.compare)(password, account.password);
-        if (!match)
-            throw new exception_1.NotFoundException("Invalid login data", { extra: "Extra2 Test" });
-        return account;
     }
 }
 exports.TokenService = TokenService;

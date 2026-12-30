@@ -165,7 +165,7 @@ class AuthenticationService {
     }
     async resetPassword({ otp, email, password }) {
         const account = await this.confirmForgotPassword({ otp, email });
-        account.password = await (0, security_1.hash)(password);
+        account.password = password;
         account.changeCredentialsTime = new Date();
         await account.save();
         const result = await Promise.all([

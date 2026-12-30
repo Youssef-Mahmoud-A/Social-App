@@ -23,13 +23,15 @@ export const authentication = (tokenType: TokenTypeEnum = TokenTypeEnum.ACCESS) 
             case "Bearer":
                 await bearerAuth({ req, tokenType })
                 break;
-            case "Basic":
-                const [email, password] = Buffer.from(credential, 'base64').toString()?.split(":") as [string, string];
-                req.user = await tokenService.basicAuth({ email, password })
-                break;
+            // case "Basic":
+            //     const decoded = Buffer.from(credential, 'base64').toString()
+            //     const separator = decoded.indexOf(":")
+            //     const email = decoded.slice(0, separator)
+            //     const password = decoded.slice(separator + 1)
+            //     req.user = await tokenService.basicAuth({ email, password })
+            //     break;
             default:
                 throw new BadRequestException("Invalid authentication approach")
-                break;
         }
         // const { user, payload } = await tokenService.decodeToken({ authorization, tokenType })
         // req.user = user

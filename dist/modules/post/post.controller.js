@@ -47,4 +47,15 @@ router.post("/", (0, middleware_1.authentication)(), (0, middleware_1.uploadMidd
     const post = await post_service_1.postService.create(req.validate.body, req.user, req.files);
     return { data: post };
 }));
+router.get("/", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const posts = await post_service_1.postService.getPosts(req.user);
+    return { data: posts };
+}));
+router.get("/:postId", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.getPost), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const post = await post_service_1.postService.getPost(req.validate.params, req.user);
+    return { data: post };
+}));
+router.delete("/:postId", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.deletePost), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    await post_service_1.postService.deletePost(req.validate.params, req.user);
+}));
 exports.default = router;

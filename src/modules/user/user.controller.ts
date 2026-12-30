@@ -7,6 +7,7 @@ import { fileValidation, localFileUpload } from "../../common/utils/multer";
 import { IFriendRequest, IResponse, IUser } from "../../common/interface";
 import * as validators from './user.validation'
 import { acceptFriendRequestDto, blockDto, removeFriendDto } from "./dto/user.dto";
+import { ILoginResponse } from "../authentication/entities/authentication.entities";
 const router = Router({ caseSensitive: true, strict: true });
 
 router.get("/", authentication(), responseFormatter(
@@ -53,9 +54,9 @@ router.patch("/profile-cover-image",
     ))
 
 router.post("/rotate-token", authentication(TokenTypeEnum.REFRESH), responseFormatter(
-    async (req: Request, res: Response, next: NextFunction) => {
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<ILoginResponse>> => {
         const data = await userService.rotateToken(req.payload, req.user, getIssuer(req))
-        return data
+        return { data }
     }
 ));
 
@@ -112,5 +113,5 @@ router.patch("/block/:blockId",
             await userService.block(req.params as blockDto, req.user)
         }
     ))
-    
+
 export default router

@@ -38,6 +38,32 @@ class PostService {
         });
         return post;
     }
+    async getPosts(user) {
+        return await this.postRepository.find({
+            filter: { createdBy: user._id },
+            options: { sort: { createdAt: -1 } }
+        });
+    }
+    async getPost({ postId }, user) {
+        const post = await this.postRepository.findOne({
+            filter: { _id: postId, createdBy: user._id }
+        });
+        if (!post) {
+            throw new exception_1.NotFoundException("Invalid post!");
+        }
+        return post;
+    }
+    async deletePost({ postId }, user) {
+        const post = await this.postRepository.findOneAndDelete({
+            filter: { _id: postId, createdBy: user._id }
+        });
+        if (!post) {
+            throw new exception_1.NotFoundException("Invalid post to delete!");
+        }
+        if (post.attachments?.length) {
+            await this.cloudService.deleteAssets({ Keys: post.attachments });
+        }
+    }
 }
 exports.PostService = PostService;
 exports.postService = new PostService();

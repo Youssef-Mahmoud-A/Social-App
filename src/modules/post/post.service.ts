@@ -2,9 +2,10 @@
 import { FriendRequestRepository, PostRepository, UserRepository } from "../../common/repository"
 import { cloudService, CloudService } from "../../common/service"
 import { HUser } from "../../DB/Model"
-import { createPostDto } from "./dto/post.dto"
+import { createPostDto, deletePostDto, getPostDto } from "./dto/post.dto"
 import { NotFoundException } from "../../common/exception"
 import { createOtp } from "../../common/utils"
+import { IPost } from "../../common/interface"
 
 export class PostService {
 
@@ -19,7 +20,7 @@ export class PostService {
         this.postRepository = new PostRepository()
     }
 
-    async create({ allowShare, privacy, content, mentions }: createPostDto['body'], user: HUser, files?: Express.Multer.File[]): Promise<any> {
+    async create({ allowShare, privacy, content, mentions }: createPostDto['body'], user: HUser, files?: Express.Multer.File[]): Promise<IPost> {
 
         const folderId = createOtp()
 
@@ -42,8 +43,37 @@ export class PostService {
                 mentions
             }
         })
-        // handle notification for mentioned accounts
+        // need to handle notification for mentioned accounts //
         return post
+    }
+
+    async getPosts(user: HUser): Promise<IPost[]> {
+        return await this.postRepository.find({
+            filter: { createdBy: user._id },
+            options: { sort: { createdAt: -1 } }
+        })
+    }
+
+    async getPost({ postId }: getPostDto, user: HUser): Promise<IPost> {
+        const post = await this.postRepository.findOne({
+            filter: { _id: postId, createdBy: user._id }
+        })
+        if (!post) {
+            throw new NotFoundException("Invalid post!")
+        }
+        return post
+    }
+
+    async deletePost({ postId }: deletePostDto, user: HUser): Promise<void> {
+        const post = await this.postRepository.findOneAndDelete({
+            filter: { _id: postId, createdBy: user._id }
+        })
+        if (!post) {
+            throw new NotFoundException("Invalid post to delete!")
+        }
+        if (post.attachments?.length) {
+            await this.cloudService.deleteAssets({ Keys: post.attachments })
+        }
     }
 
 }

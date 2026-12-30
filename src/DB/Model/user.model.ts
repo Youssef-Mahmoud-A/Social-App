@@ -65,7 +65,13 @@ const userSchema = new mongoose.Schema<IUser>({
 }, {
     timestamps: true,
     toObject: { virtuals: true },
-    toJSON: { virtuals: true },
+    toJSON: {
+        virtuals: true,
+        transform: (doc, ret) => {
+            const { password, ...safeUser } = ret
+            return safeUser
+        }
+    },
     strict: true,
     strictQuery: true,
     autoIndex: true

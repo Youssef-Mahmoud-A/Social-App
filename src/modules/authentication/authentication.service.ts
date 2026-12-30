@@ -205,7 +205,7 @@ export class AuthenticationService {
 
     async resetPassword({ otp, email, password }: { otp: string, email: string, password: string }): Promise<void> {
         const account = await this.confirmForgotPassword({ otp, email })
-        account.password = await hash(password);
+        account.password = password;
         account.changeCredentialsTime = new Date();
         await account.save();
 

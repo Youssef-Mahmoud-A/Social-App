@@ -25,3 +25,19 @@ export const createPost = (lang: LanguageEnum) => {
 
     })
 }
+
+export const getPost = (lang: LanguageEnum) => {
+    return z.object({
+        params: z.strictObject({
+            postId: generalValidationFields.id(lang),
+        })
+    })
+}
+
+export const deletePost = (lang: LanguageEnum) => {
+    return z.object({
+        params: z.strictObject({
+            postId: generalValidationFields.id(lang),
+        })
+    })
+}

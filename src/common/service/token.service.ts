@@ -8,7 +8,6 @@ import { BadRequestException, NotFoundException, UnauthorizedException } from ".
 import { toObjectId } from "../utils";
 import { HUser } from "../../DB/Model";
 import { randomUUID } from "node:crypto";
-import { compare } from "bcrypt";
 
 type UserIdType = mongoose.Types.ObjectId | string;
 export type JwtPayloadType = JwtPayload & {
@@ -165,22 +164,18 @@ export class TokenService {
 
     async createRevokeToken({ payload }: { payload: JwtPayloadType }) {
         const consumedTime = (Math.ceil((Date.now() / 1000) - payload.iat))
-        const refreshExpiresIn = payload.iat + REFRESH_TOKEN_EXPIRES_IN
-        const ttl = refreshExpiresIn - consumedTime
+        const ttl = REFRESH_TOKEN_EXPIRES_IN - consumedTime
         await this.cacheService.set({ key: this.userRevokeTokenKey({ userId: payload.sub, jti: payload.jti }), value: payload.jti, ttl })
         return
     }
 
-    async basicAuth({ email, password }:{email:string, password:string}) {
-        const account = await this.userRepository.findOne({ filter: { email } })
-        if (!account) throw new NotFoundException("Invalid login data", { extra: "Extra Test" })
-
-        const match = await compare(password, account.password)
-
-        if (!match) throw new NotFoundException("Invalid login data", { extra: "Extra2 Test" })
-
-        return account
-    }
+    // async basicAuth({ email, password }: { email: string, password: string }) {
+    //     const account = await this.userRepository.findOne({ filter: { email, provider: ProviderEnum.SYSTEM, confirmEmail: { $exists: true } } })
+    //     if (!account) throw new NotFoundException("Invalid login data", { extra: "Extra Test" })
+    //     const match = await compare(password, account.password)
+    //     if (!match) throw new NotFoundException("Invalid login data", { extra: "Extra2 Test" })
+    //     return account
+    // }
 }
 
 
